@@ -1,9 +1,9 @@
-*This project is for stop sign detection
+*This project detects objects using the pre-trained YOLOv8 model
 
 *It will recognise the real time objects 
 
-*But it will capture only the stop sign detected frame into the file where the main code is located
+*It captures a frame containing any detected object at most once per second into the folder where the main code is located
 
-*And discard the other frames  
+*Frames with no detected objects are discarded
 
 *yolov8n is pre-trained PyTorch weights
