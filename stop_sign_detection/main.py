@@ -2,6 +2,7 @@ from ultralytics import YOLO
 import cv2
 import math
 import time
+import uuid
 
 cap = cv2.VideoCapture(0)
 
@@ -9,6 +10,7 @@ model = YOLO("yolov8n.pt")
 capture_interval = 1
 last_capture_time = time.time()
 frame_count = 0
+session_id = uuid.uuid4().hex
 
 while True:
     success, img = cap.read()
@@ -42,7 +44,7 @@ while True:
 
     if detected_object and time.time() - last_capture_time >= capture_interval:
         frame_count += 1
-        capture_name = f"captured_frame_{frame_count}.jpg"
+        capture_name = f"captured_frame_{session_id}_{frame_count}.jpg"
         if cv2.imwrite(capture_name, img):
             print(f"Frame captured: {capture_name}")
             last_capture_time = time.time()
