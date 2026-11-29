@@ -2,69 +2,52 @@ from ultralytics import YOLO
 import cv2
 import math
 import time
-# start webcam
+
 cap = cv2.VideoCapture(0)
 
-
-# model
 model = YOLO("yolov8n.pt")
-capture_interval = 1 # in seconds
+capture_interval = 1
 last_capture_time = time.time()
-frame_count=0
-# object classes
-classNames =["person", "bicycle", "car", "motorbike", "aeroplane", "bus", "train", "truck", "boat",
-              "traffic light", "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat",
-              "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella",
-              "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball", "kite", "baseball bat",
-              "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle", "wine glass", "cup",
-              "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange", "broccoli",
-              "carrot", "hot dog", "pizza", "donut", "cake", "chair", "sofa", "potted plant", "bed",
-              "dining table", "toilet", "tv monitor", "laptop", "mouse", "remote", "keyboard", "cell phone",
-              "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors",
-              "teddy bear", "hair drier", "toothbrush"]
-
+frame_count = 0
 
 while True:
     success, img = cap.read()
-    frame = img
+    if not success:
+        print("Unable to read from the webcam.")
+        break
+
     results = model(img, stream=True)
+    detected_object = False
 
-    # coordinates
     for r in results:
-        boxes = r.boxes
-
-        for box in boxes:
-            # bounding box
+        for box in r.boxes:
             x1, y1, x2, y2 = box.xyxy[0]
-            x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2) # convert to int values
+            x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2)
 
-            # confidence
             confidence = math.ceil((box.conf[0]*100))/100
             print("Confidence --->",confidence)
 
-            # class name
             cls = int(box.cls[0])
-            print("Class name -->", classNames[cls])
+            class_name = model.names[cls]
+            print("Class name -->", class_name)
 
-            # object details
             org = [x1, y1]
             font = cv2.FONT_HERSHEY_SIMPLEX
             fontScale = 1
             color = (255, 0, 0)
             thickness = 2
-            # for only stop sign
-            if classNames[cls]=="stop sign":
-                cv2.rectangle(img, (x1, y1), (x2, y2), (255, 0, 255), 3)
-                cv2.putText(img, classNames[cls], org, font, fontScale, color, thickness)
+            cv2.rectangle(img, (x1, y1), (x2, y2), (255, 0, 255), 3)
+            cv2.putText(img, class_name, org, font, fontScale, color, thickness)
+            detected_object = True
 
-                if time.time() - last_capture_time >= capture_interval:
-                    frame_count += 1
-                    capture_name = f"captured_frame_{frame_count}.jpg"
-                    cv2.imwrite(capture_name, frame)
-                    print(f"sign Captured {capture_name}")
-                    last_capture_time = time.time()
-
-
+    if detected_object and time.time() - last_capture_time >= capture_interval:
+        frame_count += 1
+        capture_name = f"captured_frame_{frame_count}.jpg"
+        if cv2.imwrite(capture_name, img):
+            print(f"Frame captured: {capture_name}")
+            last_capture_time = time.time()
+        else:
+            print(f"Unable to save frame: {capture_name}")
 
     cv2.imshow('Webcam', img)
     if cv2.waitKey(1) == ord('q'):
